@@ -1,0 +1,3 @@
+params:
+  experiment_name: homework_slesarenko
+  run_name: best_xgb_dataset_artifact_100000

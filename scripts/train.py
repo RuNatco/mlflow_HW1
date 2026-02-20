@@ -1,4 +1,8 @@
 import pandas as pd
+import mlflow
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.tree import DecisionTreeClassifier
+from xgboost import XGBClassifier
 from joblib import dump
 from sklearn.linear_model import LogisticRegression
 
@@ -18,17 +22,49 @@ def train():
         splits[i] = pd.read_csv(DATASET_PATH_PATTERN.format(split_name=split_name))
     X_train, X_test, y_train, y_test = splits
     logger.info('Успешно считали датасеты!')
+    
+
+    mlflow.log_artifact(
+        DATASET_PATH_PATTERN.format(split_name='X_train'),
+        artifact_path='datasets'
+    )
+    mlflow.log_artifact(
+        DATASET_PATH_PATTERN.format(split_name='y_train'),
+        artifact_path='datasets'
+    )
+
 
     logger.info('Создаём модель')
+    model_type = params.pop('model_type', 'logreg')
     params['random_state'] = RANDOM_STATE
+    logger.info(f'    Тип модели: {model_type}')
     logger.info(f'    Параметры модели: {params}')
-    model = LogisticRegression(**params)
+
+    if model_type == 'logreg':
+        model = LogisticRegression(**params)
+    elif model_type == 'dt':
+        model = DecisionTreeClassifier(**params)
+    elif model_type == 'rf':
+        model = RandomForestClassifier(**params)
+    elif model_type == 'xgb':
+        model = XGBClassifier(**params)
+    else:
+        raise ValueError(f'Неизвестный тип модели: {model_type}')
 
     logger.info('Обучаем модель')
     model.fit(X_train, y_train)
+    mlflow.log_param('model.type', model_type)
+    mlflow.log_params({f'model.{k}': v for k, v in params.items()})
 
     logger.info('Сохраняем модель')
     dump(model, MODEL_FILEPATH)
+    if model_type == 'logreg':
+        mlflow.sklearn.log_model(model, artifact_path='model')
+    elif model_type in {'dt', 'rf'}:
+        mlflow.sklearn.log_model(model, artifact_path='model')
+    else:
+        mlflow.xgboost.log_model(model, artifact_path='model')
+
     logger.info('Успешно!')
 
 

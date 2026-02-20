@@ -1,4 +1,5 @@
 import os
+import mlflow
 import numpy as np
 import pandas as pd
 from datasets import load_dataset
@@ -41,10 +42,21 @@ def process_data():
     )
 
     # use train_size param to take only train_size rows of train dataset
-    ...
+    
+    train_size = int(params['train_size'])
+    if train_size <= 0:
+        raise ValueError('train_size должен быть > 0')
+    train_size = min(train_size, len(X_train))
+
+    X_train = X_train[:train_size]
+    y_train = y_train.iloc[:train_size]
+
     logger.info(f'    Размер тренировочного датасета: {len(y_train)}')
     logger.info(f'    Размер тестового датасета: {len(y_test)}')
-
+    mlflow.log_param('data.train_size', train_size)
+    mlflow.log_param('data.features', ','.join(columns))
+    mlflow.log_param('data.features_count', len(columns))
+    
     logger.info('Начали сохранять датасеты')
     os.makedirs(os.path.dirname(DATASET_PATH_PATTERN), exist_ok=True)
     for split, split_name in zip(

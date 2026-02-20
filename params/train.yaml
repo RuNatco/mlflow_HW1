@@ -1,5 +1,8 @@
 params:
-  penalty: l2
-  C: 0.9
-  solver: lbfgs
-  max_iter: 1000
+  model_type: xgb
+  n_estimators: 500
+  max_depth: 3
+  learning_rate: 0.05
+  subsample: 0.9
+  colsample_bytree: 0.9
+  eval_metric: logloss
